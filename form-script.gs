@@ -13,6 +13,10 @@ function createSuggestForm() {
 }
 
 function createVetoForm() {
+  const previous = storedVetoForm();
+  if (previous && previous.isAcceptingResponses()) {
+    throw new Error('A veto form is still open: ' + previous.getEditUrl() + ' Stop it accepting responses first.');
+  }
   const titles = loadTitles();
   const form = newForm('Grindhouse Tuesday, round 2: veto',
     'You may veto one series. 3 or more vetoes knocks it out.\nEpisodes, weeks and IMDb links: ' + SITE);
@@ -23,12 +27,17 @@ function createVetoForm() {
 }
 
 function createVoteForm() {
-  const titles = loadTitles();
-  const id = PropertiesService.getScriptProperties().getProperty('vetoFormId');
-  if (!id) throw new Error('No veto form found. Run createVetoForm first.');
-  const vetoes = FormApp.openById(id).getResponses()
+  const vetoForm = storedVetoForm();
+  if (!vetoForm) throw new Error('No veto form found. Run createVetoForm first.');
+  vetoForm.setAcceptingResponses(false);
+  // Use what voters actually saw, so later edits to shows.json cannot drop vetoes.
+  const titles = vetoForm.getItems()[0].asMultipleChoiceItem().getChoices()
+    .map(choice => choice.getValue()).filter(title => title !== NO_VETO);
+  const vetoes = vetoForm.getResponses()
     .map(response => response.getItemResponses()[0].getResponse());
   const remaining = survivors(titles, vetoes);
+  Logger.log('Veto form: ' + vetoForm.getEditUrl() + ' (' + vetoes.length + ' responses)');
+  Logger.log('Vetoed out: ' + (titles.filter(t => !remaining.includes(t)).join(', ') || 'none'));
   if (!remaining.length) throw new Error('Every series was vetoed, so there is nothing to vote on.');
   const form = newForm('Grindhouse Tuesday, round 3: vote',
     'Tick up to 3 series. Most ticks wins.\nEpisodes, weeks and IMDb links: ' + SITE);
@@ -36,6 +45,11 @@ function createVoteForm() {
     .setChoiceValues(remaining).setRequired(true)
     .setValidation(FormApp.createCheckboxValidation().requireSelectAtMost(3).build());
   logLinks(form);
+}
+
+function storedVetoForm() {
+  const id = PropertiesService.getScriptProperties().getProperty('vetoFormId');
+  return id ? FormApp.openById(id) : null;
 }
 
 function survivors(titles, vetoes) {

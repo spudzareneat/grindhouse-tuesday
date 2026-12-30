@@ -25,3 +25,50 @@ for (const [name, code, body] of [['list is empty', 200, '[]'], ['page is not pu
     assert.equal(created, 0);
   });
 }
+
+// Fakes for Google's services: a stored veto form and the form being created.
+function google({ open = false, choices = ['A', 'B', 'No veto'], vetoes = [], published = ['A', 'B'] } = {}) {
+  const state = { open, created: 0, offered: null };
+  const vetoForm = {
+    isAcceptingResponses: () => state.open,
+    setAcceptingResponses: value => { state.open = value; },
+    getEditUrl: () => 'edit-url',
+    getItems: () => [{ asMultipleChoiceItem: () => ({ getChoices: () => choices.map(c => ({ getValue: () => c })) }) }],
+    getResponses: () => vetoes.map(v => ({ getItemResponses: () => [{ getResponse: () => v }] })),
+  };
+  const chain = new Proxy({}, { get: (_, key) => (...args) => {
+    if (key === 'setChoiceValues') state.offered = [...args[0]];
+    return chain;
+  } });
+  const created = new Proxy({}, { get: (_, key) =>
+    /^(set|add)/.test(key) ? (() => key.startsWith('add') ? chain : created) : () => 'x' });
+  state.script = load({
+    UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200,
+      getContentText: () => JSON.stringify(published.map(title => ({ title }))) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'veto-id', setProperty() {} }) },
+    FormApp: {
+      openById: () => vetoForm,
+      create: () => { state.created++; return created; },
+      createCheckboxValidation: () => ({ requireSelectAtMost: () => ({ build() {} }) }),
+    },
+  });
+  return state;
+}
+
+test('the vote offers what was on the veto form, even if the list changed since', () => {
+  const g = google({ vetoes: ['A', 'A', 'A'], published: ['A renamed', 'B', 'C'] });
+  g.script.createVoteForm();
+  assert.deepEqual(g.offered, ['B']);
+});
+
+test('building the vote closes the veto form', () => {
+  const g = google({ open: true });
+  g.script.createVoteForm();
+  assert.equal(g.open, false);
+});
+
+test('a second veto form is refused while the first is still open', () => {
+  const g = google({ open: true });
+  assert.throws(() => g.script.createVetoForm(), /still open/i);
+  assert.equal(g.created, 0);
+});
