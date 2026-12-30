@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grindhouse Tuesday: what's on the ballot</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; background: #17120f; color: #f3e9d8; }
+  h1 { font-size: 1.6rem; color: #ffb22e; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: right; padding: .6rem .3rem; border-bottom: 1px solid #4a3d31; }
+  th:first-child, td:first-child { text-align: left; }
+  a { color: #ffb22e; }
+</style>
+</head>
+<body>
+<h1>Grindhouse Tuesday</h1>
+<p>Season 1 of each show. We watch 2 episodes a week, plus 1 week per movie. Tap a title for IMDb.</p>
+<table>
+  <thead><tr><th>Show</th><th>Episodes</th><th>Movies</th><th>Weeks</th></tr></thead>
+  <tbody id="shows"></tbody>
+</table>
+<p id="status">Loading…</p>
+<script src="logic.js"></script>
+<script>
+  const status = document.getElementById('status');
+  fetch('shows.json', { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(shows => {
+      document.getElementById('shows').innerHTML = renderRows(shows);
+      status.textContent = shows.length ? '' : 'No shows yet.';
+    })
+    .catch(() => { status.textContent = 'Could not load the show list. Try refreshing.'; });
+</script>
+</body>
+</html>
