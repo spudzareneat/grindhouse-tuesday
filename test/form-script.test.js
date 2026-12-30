@@ -29,24 +29,36 @@ for (const [name, code, body] of [['list is empty', 200, '[]'], ['page is not pu
 // Fakes for Google's services: a stored veto form and the form being created.
 function google({ open = false, choices = ['A', 'B', 'No veto'], vetoes = [], published = ['A', 'B'] } = {}) {
   const state = { open, created: 0, offered: null };
+  const nameItem = {};
+  const vetoItem = { asMultipleChoiceItem: () => ({ getChoices: () => choices.map(c => ({ getValue: () => c })) }) };
   const vetoForm = {
     isAcceptingResponses: () => state.open,
     setAcceptingResponses: value => { state.open = value; },
     getEditUrl: () => 'edit-url',
-    getItems: () => [{ asMultipleChoiceItem: () => ({ getChoices: () => choices.map(c => ({ getValue: () => c })) }) }],
-    getResponses: () => vetoes.map(v => ({ getItemResponses: () => [{ getResponse: () => v }] })),
+    getItems: type => type === 'MULTIPLE_CHOICE' ? [vetoItem] : [nameItem, vetoItem],
+    getResponses: () => vetoes.map(v => ({ getResponseForItem: item => ({ getResponse: () => item === vetoItem ? v : 'someone' }),
+      getItemResponses: () => [{ getResponse: () => 'someone' }, { getResponse: () => v }] })),
   };
-  const chain = new Proxy({}, { get: (_, key) => (...args) => {
-    if (key === 'setChoiceValues') state.offered = [...args[0]];
+  state.questions = [];
+  const question = () => {
+    const q = {};
+    state.questions.push(q);
+    const chain = new Proxy({}, { get: (_, key) => (...args) => {
+      if (key === 'setChoiceValues') state.offered = [...args[0]];
+      if (key === 'setTitle') q.title = args[0];
+      if (key === 'setRequired') q.required = args[0];
+      return chain;
+    } });
     return chain;
-  } });
+  };
   const created = new Proxy({}, { get: (_, key) =>
-    /^(set|add)/.test(key) ? (() => key.startsWith('add') ? chain : created) : () => 'x' });
+    /^(set|add)/.test(key) ? (() => key.startsWith('add') ? question() : created) : () => 'x' });
   state.script = load({
     UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200,
       getContentText: () => JSON.stringify(published.map(title => ({ title }))) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'veto-id', setProperty() {} }) },
     FormApp: {
+      ItemType: { MULTIPLE_CHOICE: 'MULTIPLE_CHOICE' },
       openById: () => vetoForm,
       create: () => { state.created++; return created; },
       createCheckboxValidation: () => ({ requireSelectAtMost: () => ({ build() {} }) }),
@@ -83,3 +95,11 @@ test('voters do not have to sign in', () => {
   load({ FormApp: { create: () => form } }).createSuggestForm();
   assert.equal(calls.setLimitOneResponsePerUser, false);
 });
+
+for (const name of ['createSuggestForm', 'createVetoForm', 'createVoteForm']) {
+  test(`${name} requires a user name`, () => {
+    const g = google();
+    g.script[name]();
+    assert.deepEqual(g.questions[0], { title: 'Your user name', required: true });
+  });
+}

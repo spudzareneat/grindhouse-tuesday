@@ -13,7 +13,7 @@ Each round: pick the function in the toolbar, press **Run**, and copy the "Share
 
 **Tie:** make a new form by hand with only the tied series, one choice each.
 
-No sign-in is needed to respond, so nothing stops someone submitting twice. Ask everyone to respond once, and check the response count against your group size.
+No sign-in is needed to respond, so nothing stops someone submitting twice. Every form asks for a user name: before counting, or before running `createVoteForm`, check the **Responses** tab for repeated or unknown names and delete the extras.
 
 ## Checks
 `node --test`

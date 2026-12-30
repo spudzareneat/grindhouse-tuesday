@@ -6,6 +6,7 @@ const VETOES_TO_REMOVE = 3;
 function createSuggestForm() {
   const form = newForm('Grindhouse Tuesday, round 1: suggest a series',
     'Name up to 3 TV series you would like to watch.');
+  addNameQuestion(form);
   form.addTextItem().setTitle('Series 1').setRequired(true);
   form.addTextItem().setTitle('Series 2 (optional)');
   form.addTextItem().setTitle('Series 3 (optional)');
@@ -20,6 +21,7 @@ function createVetoForm() {
   }
   const form = newForm('Grindhouse Tuesday, round 2: veto',
     'You may veto one series. 3 or more vetoes knocks it out.\nEpisodes, weeks and IMDb links: ' + SITE);
+  addNameQuestion(form);
   form.addMultipleChoiceItem().setTitle('Which series do you veto?')
     .setChoiceValues(titles.concat(NO_VETO)).setRequired(true);
   PropertiesService.getScriptProperties().setProperty('vetoFormId', form.getId());
@@ -31,20 +33,27 @@ function createVoteForm() {
   if (!vetoForm) throw new Error('No veto form found. Run createVetoForm first.');
   vetoForm.setAcceptingResponses(false);
   // Use what voters actually saw, so later edits to shows.json cannot drop vetoes.
-  const titles = vetoForm.getItems()[0].asMultipleChoiceItem().getChoices()
+  const vetoItem = vetoForm.getItems(FormApp.ItemType.MULTIPLE_CHOICE)[0];
+  const titles = vetoItem.asMultipleChoiceItem().getChoices()
     .map(choice => choice.getValue()).filter(title => title !== NO_VETO);
   const vetoes = vetoForm.getResponses()
-    .map(response => response.getItemResponses()[0].getResponse());
+    .map(response => response.getResponseForItem(vetoItem).getResponse());
   const remaining = survivors(titles, vetoes);
   Logger.log('Veto form: ' + vetoForm.getEditUrl() + ' (' + vetoes.length + ' responses)');
   Logger.log('Vetoed out: ' + (titles.filter(t => !remaining.includes(t)).join(', ') || 'none'));
   if (!remaining.length) throw new Error('Every series was vetoed, so there is nothing to vote on.');
   const form = newForm('Grindhouse Tuesday, round 3: vote',
     'Tick up to 3 series. Most ticks wins.\nEpisodes, weeks and IMDb links: ' + SITE);
+  addNameQuestion(form);
   form.addCheckboxItem().setTitle('Which series do you want to watch?')
     .setChoiceValues(remaining).setRequired(true)
     .setValidation(FormApp.createCheckboxValidation().requireSelectAtMost(3).build());
   logLinks(form);
+}
+
+// Sign-in is off, so the name is how repeat responses get spotted.
+function addNameQuestion(form) {
+  form.addTextItem().setTitle('Your user name').setRequired(true);
 }
 
 function storedVetoForm() {

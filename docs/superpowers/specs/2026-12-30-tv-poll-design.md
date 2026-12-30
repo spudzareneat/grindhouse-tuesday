@@ -17,7 +17,7 @@ A group picks a TV series to watch together, in three rounds: suggest, veto, vot
 3. **GitHub issues and emoji reactions.** Everything in git, but every voter needs a GitHub account and votes are public.
 
 ## Rounds
-Each round is its own Google Form. No sign-in, so one response per person rests on trust (changed 2026-12-30 at the user's request). The organiser opens and closes each one.
+Each round is its own Google Form. No sign-in, so one response per person rests on trust (changed 2026-12-30 at the user's request). Every form requires a user name so the organiser can spot repeats. The organiser opens and closes each one.
 
 1. **Suggest:** each person can name up to 3 series.
 2. **Veto:** each person can veto one series, or none. A series with 3 or more vetoes is out.
