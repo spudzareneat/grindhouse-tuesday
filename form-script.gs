@@ -13,11 +13,11 @@ function createSuggestForm() {
 }
 
 function createVetoForm() {
+  const titles = loadTitles();
   const previous = storedVetoForm();
   if (previous && previous.isAcceptingResponses()) {
     throw new Error('A veto form is still open: ' + previous.getEditUrl() + ' Stop it accepting responses first.');
   }
-  const titles = loadTitles();
   const form = newForm('Grindhouse Tuesday, round 2: veto',
     'You may veto one series. 3 or more vetoes knocks it out.\nEpisodes, weeks and IMDb links: ' + SITE);
   form.addMultipleChoiceItem().setTitle('Which series do you veto?')
