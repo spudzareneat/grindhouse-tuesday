@@ -70,7 +70,7 @@ function newForm(title, description) {
   const form = FormApp.create(title)
     .setDescription(description)
     .setCollectEmail(false)
-    .setLimitOneResponsePerUser(true);
+    .setLimitOneResponsePerUser(false); // true would force a Google sign-in
   if (form.supportsAdvancedResponderPermissions()) form.setPublished(true);
   return form;
 }

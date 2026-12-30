@@ -11,7 +11,9 @@ Each round: pick the function in the toolbar, press **Run**, and copy the "Share
 2. **Veto:** run `createVetoForm`. Running the next step closes it.
 3. **Vote:** run `createVoteForm`. It drops any series with 3 or more vetoes. The most ticks in the form's **Responses** tab wins.
 
-**Tie:** make a new form by hand with only the tied series, one choice each, and turn on **Limit to 1 response** under **Settings**.
+**Tie:** make a new form by hand with only the tied series, one choice each.
+
+No sign-in is needed to respond, so nothing stops someone submitting twice. Ask everyone to respond once, and check the response count against your group size.
 
 ## Checks
 `node --test`

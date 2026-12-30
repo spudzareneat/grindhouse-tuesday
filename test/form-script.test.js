@@ -72,3 +72,14 @@ test('a second veto form is refused while the first is still open', () => {
   assert.throws(() => g.script.createVetoForm(), /still open/i);
   assert.equal(g.created, 0);
 });
+
+test('voters do not have to sign in', () => {
+  const calls = {};
+  const form = new Proxy({}, { get: (_, key) => (...args) => {
+    calls[key] = args[0];
+    return /^add/.test(key) ? item : /^(get|supports)/.test(key) ? false : form;
+  } });
+  const item = new Proxy({}, { get: () => () => item });
+  load({ FormApp: { create: () => form } }).createSuggestForm();
+  assert.equal(calls.setLimitOneResponsePerUser, false);
+});
